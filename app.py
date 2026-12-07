@@ -794,3 +794,8 @@ elif page == "Machine Operator":
                 st.rerun()
         else:
             st.info("No processing or revenue records have been saved yet.")
+
+if "machine_assignments" not in st.session_state:
+    st.session_state["machine_assignments"] = []
+if "operator_records" not in st.session_state:
+    st.session_state["operator_records"] = []
