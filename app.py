@@ -1,6 +1,7 @@
 import warnings
 from pathlib import Path
 import time
+from datetime import datetime
 
 import joblib
 import numpy as np
@@ -113,6 +114,9 @@ st.markdown("""
 [data-testid="stSidebar"] [data-baseweb="select"] span,
 [data-testid="stSidebar"] [data-baseweb="select"] div { color:#163A5F !important; }
 [data-testid="stSidebar"] [data-baseweb="select"] svg { fill:#246BFD !important; color:#246BFD !important; }
+[data-testid="stSidebar"] [data-baseweb="select"] [role="combobox"] { color:#246BFD !important; }
+[data-testid="stSidebar"] [data-baseweb="select"] [aria-selected="true"] { color:#246BFD !important; }
+.selected-data-source { color: #20A66A; font-weight: 700; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -263,7 +267,7 @@ elif data_mode == "Manual reading":
         "operating_hours": operating_hours,
     }])
 
-run_prediction = st.sidebar.button("Run AI Prediction", type="primary", use_container_width=True)
+run_prediction = st.sidebar.button("Run AI Analysis", type="primary", use_container_width=True)
 
 try:
     bundle = load_model()
@@ -290,9 +294,10 @@ result = st.session_state.get("prediction_result")
 st.markdown('''<div class="brand-header"><h1>SKYVERSE SOLUTIONS</h1>
 <div class="tagline">FROM FARM STRUGGLES, TO FARMER SUCCESS</div>
 <div class="contact">Arusha, Tanzania &nbsp; | &nbsp; +255 760 804 371</div></div>''', unsafe_allow_html=True)
+current_date = datetime.now().strftime("%d %B %Y")
 st.markdown(f'''<div class="app-header"><div>
 <div class="app-title">Groundnut Machine Intelligence</div>
-<div class="app-subtitle">Overview / 06 December 2026</div></div>
+<div class="app-subtitle">Overview / {current_date}</div></div>
 <div class="status-online">● System Online</div></div>''', unsafe_allow_html=True)
 
 # SKYVERSE ABOUT DIALOG
@@ -490,7 +495,7 @@ elif page == "Live Sensor Data":
 
             time.sleep(0.8)
 
-        st.success("Live sensor demo complete — select Run AI Prediction to keep the generated readings in AI Insights")
+        st.success("Live sensor demo complete — select Run AI Analysis to keep the generated readings in AI Insights")
         st.session_state["prediction_result"] = live_result
         st.session_state["live_demo_machine"] = demo_machine
     else:
@@ -571,7 +576,7 @@ elif page == "AI Insights":
         st.dataframe(result, use_container_width=True, hide_index=True)
         st.download_button("Download complete prediction results", result.to_csv(index=False).encode("utf-8"), "machine_predictions.csv", "text/csv")
     else:
-        st.info("Select a data source from the sidebar and click **Run AI Prediction**.")
+        st.info("Select a data source from the sidebar and click **Run AI Analysis**.")
 
         c1, c2, c3 = st.columns(3)
         c1.metric("Machine Condition", "Awaiting analysis")
