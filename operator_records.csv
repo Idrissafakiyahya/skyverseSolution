@@ -1,0 +1,5 @@
+Date,Machine,Farmer,Village,Sacks,Kg per Sack,Groundnuts kg,Start Time,End Time,Rate per Sack,Revenue TZS,Amount Paid TZS,Balance TZS,Payment Status,Operator,Operator Observation
+2026-12-06,M001,Neema John,Kondoa village,50,50,2500,07:30:00,10:30:00,4900,245000,245000,0,Paid,Abdul Ramadhani,Normal operation
+2026-12-06,M002,Hassan Omar,Kondoa village,45,50,2250,08:00:00,11:15:00,4900,220500,150000,70500,Partially Paid,Asha Mwinyi,Machine temperature increased near the end
+2026-12-05,M003,Maria Petro,Kondoa village,60,50,3000,09:15:00,12:45:00,4900,294000,294000,0,Paid,Juma Salum,Completed without interruption
+2026-12-05,M004,Paulo Mussa,Kondoa village,35,50,1750,13:00:00,15:30:00,4900,171500,100000,71500,Partially Paid,Abdul Ramadhani,Minor vibration observed

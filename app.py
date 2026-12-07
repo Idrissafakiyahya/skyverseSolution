@@ -21,6 +21,31 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "machine_models.joblib"
 TEST_PATH = BASE_DIR / "dataset" / "machine_sensor_features_test.csv"
+ASSIGNMENTS_PATH = BASE_DIR / "operator_assignments.csv"
+OPERATOR_RECORDS_PATH = BASE_DIR / "operator_records.csv"
+MACHINE_OPERATORS = ["Abdul Ramadhani", "Asha Mwinyi", "Juma Salum", "Halima Selemani"]
+
+ASSIGNMENT_COLUMNS = ["Date", "Machine", "Farmer", "Phone", "Village", "Farm Acres", "Operator", "Start Time", "Status", "Notes"]
+OPERATOR_RECORD_COLUMNS = ["Date", "Machine", "Farmer", "Village", "Sacks", "Kg per Sack", "Groundnuts kg", "Start Time", "End Time", "Rate per Sack", "Revenue TZS", "Amount Paid TZS", "Balance TZS", "Payment Status", "Operator", "Operator Observation"]
+
+
+def load_csv_records(path, empty_columns):
+    if path.exists():
+        try:
+            return pd.read_csv(path)
+        except Exception:
+            return pd.DataFrame(columns=empty_columns)
+    return pd.DataFrame(columns=empty_columns)
+
+
+def save_csv_records(path, records):
+    pd.DataFrame(records).to_csv(path, index=False)
+
+
+if "machine_assignments" not in st.session_state:
+    st.session_state["machine_assignments"] = load_csv_records(ASSIGNMENTS_PATH, ASSIGNMENT_COLUMNS).to_dict("records")
+if "operator_records" not in st.session_state:
+    st.session_state["operator_records"] = load_csv_records(OPERATOR_RECORDS_PATH, OPERATOR_RECORD_COLUMNS).to_dict("records")
 
 SENSOR_DEFAULTS = {
     "machine_id": "M001",
@@ -337,28 +362,47 @@ def show_skyverse_about():
 
     # OVERVIEW
 if page == "Overview":
+    operator_records_df = pd.DataFrame(st.session_state["operator_records"])
+    assignments_df = pd.DataFrame(st.session_state["machine_assignments"])
+
+    latest_assignment_by_machine = {}
+    if not assignments_df.empty:
+        for machine_id in ["M001", "M002", "M003", "M004"]:
+            machine_rows = assignments_df[assignments_df["Machine"] == machine_id]
+            if not machine_rows.empty:
+                latest_assignment_by_machine[machine_id] = machine_rows.iloc[-1]
+
+    today = pd.Timestamp.now().strftime("%Y-%m-%d")
+    if not operator_records_df.empty:
+        today_records = operator_records_df[pd.to_datetime(operator_records_df["Date"], errors="coerce").dt.strftime("%Y-%m-%d") == today]
+        today_sacks = int(today_records["Sacks"].sum()) if not today_records.empty else int(operator_records_df["Sacks"].sum())
+        today_kg = float(today_records["Groundnuts kg"].sum()) if not today_records.empty else float(operator_records_df["Groundnuts kg"].sum())
+        active_alert_count = int((operator_records_df["Operator Observation"].fillna("").str.len() > 0).sum())
+    else:
+        today_sacks, today_kg, active_alert_count = 0, 0.0, 0
+
     c1, c2, c3, c4 = st.columns(4)
     with c1: summary_card("TOTAL MACHINES", "3", "Registered machines")
     with c2: summary_card("RUNNING MACHINES", "2", "Illustrative status")
-    with c3: summary_card("TODAY'S PRODUCTION", "1,250 kg", "Illustrative production")
-    with c4: summary_card("ACTIVE ALERTS", "1", "Requires attention")
+    with c3: summary_card("TODAY'S PRODUCTION", f"{today_sacks:,} sacks", f"Approx. {today_kg:.0f} kg groundnuts")
+    with c4: summary_card("ACTIVE ALERTS", str(active_alert_count), "Requires attention")
 
     st.markdown('<div class="section-title">Machine Overview</div>', unsafe_allow_html=True)
     m1, m2, m3 = st.columns(3)
     with m1:
-        st.markdown('''<div class="machine-card running"><div><span class="machine-name">Machine 01</span><span class="machine-status status-running">Running</span></div>
-        <div class="location-label">Current location: <b>Kondoa village</b></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr"><div><div class="sensor-value">1,450 RPM</div><div class="sensor-label">Rotation speed</div></div>
+        m1_village = latest_assignment_by_machine.get("M001", {}).get("Village", "Unknown village")
+        m1_farmer = latest_assignment_by_machine.get("M001", {}).get("Farmer", "Unassigned")
+        st.markdown(f'''<div class="machine-card running"><div><span class="machine-name">Machine 01</span><span class="machine-status status-running">Running</span></div><div class="location-label">Current location: <b>{m1_village}</b></div><div class="location-label">Assigned farmer: <b>{m1_farmer}</b></div><div style="display:grid;grid-template-columns:1fr 1fr"><div><div class="sensor-value">1,450 RPM</div><div class="sensor-label">Rotation speed</div></div>
         <div><div class="sensor-value">65°C</div><div class="sensor-label">Temperature</div></div></div></div>''', unsafe_allow_html=True)
     with m2:
-        st.markdown('''<div class="machine-card warning"><div><span class="machine-name">Machine 02</span><span class="machine-status status-warning">Warning</span></div>
-        <div class="location-label">Current location: <b>Kondoa village</b></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr"><div><div class="sensor-value">1,200 RPM</div><div class="sensor-label">Rotation speed</div></div>
+        m2_village = latest_assignment_by_machine.get("M002", {}).get("Village", "Unknown village")
+        m2_farmer = latest_assignment_by_machine.get("M002", {}).get("Farmer", "Unassigned")
+        st.markdown(f'''<div class="machine-card warning"><div><span class="machine-name">Machine 02</span><span class="machine-status status-warning">Warning</span></div><div class="location-label">Current location: <b>{m2_village}</b></div><div class="location-label">Assigned farmer: <b>{m2_farmer}</b></div><div style="display:grid;grid-template-columns:1fr 1fr"><div><div class="sensor-value">1,200 RPM</div><div class="sensor-label">Rotation speed</div></div>
         <div><div class="sensor-value">82°C</div><div class="sensor-label">Temperature</div></div></div></div>''', unsafe_allow_html=True)
     with m3:
-        st.markdown('''<div class="machine-card stopped"><div><span class="machine-name">Machine 03</span><span class="machine-status status-stopped">Stopped</span></div>
-        <div class="location-label">Current location: <b>Kondoa village</b></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr"><div><div class="sensor-value">0 RPM</div><div class="sensor-label">Rotation speed</div></div>
+        m3_village = latest_assignment_by_machine.get("M003", {}).get("Village", "Unknown village")
+        m3_farmer = latest_assignment_by_machine.get("M003", {}).get("Farmer", "Unassigned")
+        st.markdown(f'''<div class="machine-card stopped"><div><span class="machine-name">Machine 03</span><span class="machine-status status-stopped">Stopped</span></div><div class="location-label">Current location: <b>{m3_village}</b></div><div class="location-label">Assigned farmer: <b>{m3_farmer}</b></div><div style="display:grid;grid-template-columns:1fr 1fr"><div><div class="sensor-value">0 RPM</div><div class="sensor-label">Rotation speed</div></div>
         <div><div class="sensor-value">32°C</div><div class="sensor-label">Temperature</div></div></div></div>''', unsafe_allow_html=True)
 
     left, right = st.columns([2.1, 1])
@@ -539,12 +583,15 @@ elif page == "AI Insights":
 
 # PRODUCTION
 elif page == "Production":
+    records_df = pd.DataFrame(st.session_state["operator_records"])
+    total_sacks = int(records_df["Sacks"].sum()) if not records_df.empty and "Sacks" in records_df else 0
+    total_kg = float(records_df["Groundnuts kg"].sum()) if not records_df.empty and "Groundnuts kg" in records_df else 0.0
     st.markdown('<div class="section-title">Production Monitoring</div>', unsafe_allow_html=True)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Sacks Processed", "250")
-    c2.metric("Groundnuts Processed", "1,250 kg")
-    c3.metric("Production Rate", "156 kg/hour")
-    c4.metric("Machine Operating Hours", "124 h")
+    c1.metric("Sacks Processed", f"{total_sacks:,}")
+    c2.metric("Groundnuts Processed", f"{total_kg:,.0f} kg")
+    c3.metric("Production Rate", "156 kg/hour", "Illustrative")
+    c4.metric("Machine Operating Hours", "124 h", "Illustrative")
 
     left, right = st.columns([2, 1])
     with left:
@@ -640,7 +687,7 @@ elif page == "Machine Operator":
         with a2:
             village = st.text_input("Village / location", value="Kondoa village", key="assignment_village")
             farm_size = st.number_input("Farm size (acres)", 0.0, 10000.0, 2.0, key="assignment_acres")
-            operator_name = st.text_input("Machine operator", key="assignment_operator")
+            operator_name = st.selectbox("Machine operator", MACHINE_OPERATORS, key="assignment_operator")
         with a3:
             assignment_date = st.date_input("Assignment date", key="assignment_date")
             start_time = st.time_input("Start time", key="assignment_start")
@@ -663,6 +710,7 @@ elif page == "Machine Operator":
                     "Status": assignment_status,
                     "Notes": assignment_notes.strip(),
                 })
+                save_csv_records(ASSIGNMENTS_PATH, st.session_state["machine_assignments"])
                 st.success(f"{assigned_machine} assigned to {farmer_name.strip()} in {village.strip()}.")
 
     with service_tab:
@@ -690,6 +738,7 @@ elif page == "Machine Operator":
         payment_status = st.selectbox("Payment status", ["Pending", "Partially Paid", "Paid", "Credit"], key="record_payment")
         amount_paid = st.number_input("Amount paid (TZS)", 0.0, 100000000.0, 0.0, key="record_paid")
         machine_problem = st.text_area("Operator observation or machine problem", key="record_problem")
+        record_operator = st.selectbox("Machine operator", MACHINE_OPERATORS, key="record_operator")
 
         if st.button("Save Work Record", type="primary", use_container_width=True):
             if not record_farmer.strip():
@@ -711,8 +760,10 @@ elif page == "Machine Operator":
                     "Amount Paid TZS": amount_paid,
                     "Balance TZS": balance,
                     "Payment Status": payment_status,
+                    "Operator": record_operator,
                     "Operator Observation": machine_problem.strip(),
                 })
+                save_csv_records(OPERATOR_RECORDS_PATH, st.session_state["operator_records"])
                 st.success(f"Recorded {int(sacks)} sacks for {record_farmer.strip()} — TZS {revenue:,.0f}.")
 
     with history_tab:
@@ -739,11 +790,7 @@ elif page == "Machine Operator":
 
             if st.button("Clear Operator Records", type="secondary"):
                 st.session_state["operator_records"] = []
+                save_csv_records(OPERATOR_RECORDS_PATH, [])
                 st.rerun()
         else:
             st.info("No processing or revenue records have been saved yet.")
-
-if "machine_assignments" not in st.session_state:
-    st.session_state["machine_assignments"] = []
-if "operator_records" not in st.session_state:
-    st.session_state["operator_records"] = []
